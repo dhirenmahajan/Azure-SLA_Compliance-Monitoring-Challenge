@@ -1,0 +1,6 @@
+# Pins runtime dependencies for local runs, Docker, and CI execution.
+azure-identity>=1.17.0
+Flask>=3.0.0
+PyYAML>=6.0.1
+python-dotenv>=1.0.1
+requests>=2.32.3

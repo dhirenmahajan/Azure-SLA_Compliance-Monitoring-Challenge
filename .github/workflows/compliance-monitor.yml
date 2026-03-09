@@ -1,0 +1,90 @@
+# Runs SLA compliance scans in CI and uploads generated report artifacts.
+name: Azure Compliance Monitor
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 9 * * 1"
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run compliance scan via self-hosted web app API
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          test -f config/config.yaml || {
+            echo "config/config.yaml not found. Commit it or generate it in workflow.";
+            exit 1;
+          }
+          mkdir -p reports
+
+          PYTHONPATH=src python -m azure_compliance_monitor \
+            --config config/config.yaml \
+            --host 127.0.0.1 \
+            --port 8000 \
+            --log-level INFO > /tmp/azure-compliance-webapp.log 2>&1 &
+          WEBAPP_PID=$!
+          trap 'kill ${WEBAPP_PID} || true' EXIT
+
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/api/health > /dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8000/api/health > /dev/null
+
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import requests
+
+          payload = {
+              "config_path": "config/config.yaml",
+              "output_dir": "reports",
+              "formats": ["json", "markdown", "csv"],
+          }
+          response = requests.post(
+              "http://127.0.0.1:8000/api/run",
+              json=payload,
+              timeout=1800,
+          )
+          response.raise_for_status()
+          data = response.json()
+          Path("reports/workflow-response.json").write_text(
+              json.dumps(data, indent=2),
+              encoding="utf-8",
+          )
+          if not data.get("ok", False):
+              summary = (data.get("report") or {}).get("summary") or {}
+              raise SystemExit(
+                  "SLA scan reported failure: "
+                  f"failed_checks={summary.get('failed_checks')} "
+                  f"errors={summary.get('error_count')}"
+              )
+          PY
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compliance-reports
+          path: reports/

@@ -1,0 +1,99 @@
+<!-- Renders the dashboard shell used to trigger scans and display compliance results. -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Azure Compliance Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}" />
+  </head>
+  <body>
+    <div class="bg-shape bg-shape-a"></div>
+    <div class="bg-shape bg-shape-b"></div>
+
+    <main class="container">
+      <section class="hero panel">
+        <p class="eyebrow">Localhost Monitoring</p>
+        <h1>Azure Compliance Dashboard</h1>
+        <p class="subtitle">
+          Run Azure Monitor SLA metric checks and refund eligibility analysis from your browser.
+        </p>
+      </section>
+
+      <section class="controls panel">
+        <h2>Run Configuration</h2>
+        <form id="run-form" autocomplete="off">
+          <label>
+            Config path
+            <input type="text" id="config-path" value="{{ default_config }}" required />
+          </label>
+          <label>
+            Output directory
+            <input type="text" id="output-dir" value="{{ default_output_dir }}" />
+          </label>
+          <label>
+            Baseline report (optional)
+            <input type="text" id="baseline-report" placeholder="./reports/previous/compliance-report.json" />
+          </label>
+
+          <fieldset>
+            <legend>Output formats</legend>
+            <label class="check"><input type="checkbox" value="json" checked /> JSON</label>
+            <label class="check"><input type="checkbox" value="markdown" checked /> Markdown</label>
+            <label class="check"><input type="checkbox" value="csv" /> CSV</label>
+          </fieldset>
+
+          <button id="run-btn" type="submit">Run Compliance Scan</button>
+        </form>
+      </section>
+
+      <section class="status panel" id="status-panel">
+        <h2>Run Status</h2>
+        <p id="status-text">No scan has been run yet.</p>
+      </section>
+
+      <section class="summary panel" id="summary-panel" hidden>
+        <h2>Summary</h2>
+        <div class="cards">
+          <article><span>Total checks</span><strong id="total-checks">0</strong></article>
+          <article><span>Passed</span><strong id="passed-checks">0</strong></article>
+          <article><span>Failed</span><strong id="failed-checks">0</strong></article>
+          <article><span>Violations</span><strong id="violation-count">0</strong></article>
+          <article><span>Errors</span><strong id="error-count">0</strong></article>
+          <article><span>Duration (s)</span><strong id="duration-seconds">0</strong></article>
+        </div>
+
+        <div id="generated-reports" class="report-links"></div>
+      </section>
+
+      <section class="sla panel" id="sla-panel" hidden>
+        <h2>SLA and Refund Eligibility</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Resources</th>
+                <th>Worst Uptime %</th>
+                <th>SLA Target %</th>
+                <th>Downtime Events</th>
+                <th>Downtime Minutes</th>
+                <th>Refund Eligible</th>
+                <th>Potential Credit %</th>
+              </tr>
+            </thead>
+            <tbody id="sla-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="checks panel" id="checks-panel" hidden>
+        <h2>Check Results</h2>
+        <p class="subtitle service-subtitle">Grouped by service using check metadata from <code>config.yaml</code>.</p>
+        <div id="checks-groups" class="service-groups"></div>
+      </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+  </body>
+</html>

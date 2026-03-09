@@ -1,0 +1,372 @@
+# Defines SLA checks, thresholds, resource discovery, and reporting settings.
+# SLA baselines reviewed on 2026-03-08 against:
+# Microsoft Online Services SLA (WW, January 2026 Consolidated document).
+
+# Optional: leave empty to auto-discover subscriptions available to the credential.
+subscriptions: []
+
+# Optional scope filters.
+filters:
+  include:
+    subscriptions: []
+    resource_groups: []
+    resource_types: []
+  exclude:
+    subscriptions: []
+    resource_groups: []
+    services: []
+    recommendations: []
+
+monitor:
+  request_timeout_seconds: 30
+  max_retries: 3
+
+output:
+  directory: "./reports"
+  formats:
+    - json
+    - markdown
+    - csv
+
+checks:
+  # Azure App Service (Apps without Availability Zones): 99.95% target.
+  - type: metric_threshold
+    name: "App Service health check uptime >= 99.95% over last 30d"
+    service: "Azure App Service"
+    service_id: "app_service"
+    service_category: "Compute"
+    sla_reference: "Microsoft Online Services SLA (Jan 2026) - App Service"
+    sla_last_reviewed: "2026-03-08"
+    sla_target_percent: 99.95
+    sla_credit_tiers:
+      - uptime_less_than: 99.95
+        credit_percent: 10
+      - uptime_less_than: 99
+        credit_percent: 25
+      - uptime_less_than: 95
+        credit_percent: 100
+    resource_ids: []
+    auto_discover_resources: true
+    max_discovered_resources: 200
+    resource_graph_where: "tostring(kind) !contains 'functionapp'"
+    metric_name: "HealthCheckStatus"
+    metric_namespace: "Microsoft.Web/sites"
+    aggregation: "Average"
+    evaluation: "average"
+    operator: ">="
+    threshold: 0.9995
+    interval: "PT1H"
+    lookback_hours: 720
+    skip_if_no_resources: true
+
+  # Storage write-path SLA matrix:
+  # Hot/Transaction tier target 99.9%; Cool/Cold/Archive target 99.0%.
+  - type: metric_threshold
+    name: "Storage (Hot/Transaction) availability >= 99.9% over last 30d"
+    service: "Azure Storage Accounts"
+    service_id: "storage_accounts_hot"
+    service_category: "Storage"
+    sla_reference: "Microsoft Online Services SLA (Jan 2026) - Storage Accounts (write requests, Hot/Transaction tiers)"
+    sla_last_reviewed: "2026-03-08"
+    sla_target_percent: 99.9
+    sla_credit_tiers:
+      - uptime_less_than: 99.9
+        credit_percent: 10
+      - uptime_less_than: 99
+        credit_percent: 25
+    resource_ids: []
+    auto_discover_resources: true
+    max_discovered_resources: 200
+    resource_graph_where: "isempty(tostring(properties.accessTier)) or tostring(properties.accessTier) =~ 'Hot'"
+    metric_name: "Availability"
+    metric_namespace: "Microsoft.Storage/storageAccounts"
+    aggregation: "Average"
+    evaluation: "average"
+    operator: ">="
+    threshold: 99.9
+    interval: "PT1H"
+    lookback_hours: 720
+    skip_if_no_resources: true
+
+  - type: metric_threshold
+    name: "Storage (Cool/Cold/Archive) availability >= 99.0% over last 30d"
+    service: "Azure Storage Accounts"
+    service_id: "storage_accounts_cool_cold_archive"
+    service_category: "Storage"
+    sla_reference: "Microsoft Online Services SLA (Jan 2026) - Storage Accounts (write requests, Cool/Cold/Archive tiers)"
+    sla_last_reviewed: "2026-03-08"
+    sla_target_percent: 99.0
+    sla_credit_tiers:
+      - uptime_less_than: 99
+        credit_percent: 10
+      - uptime_less_than: 98
+        credit_percent: 25
+    resource_ids: []
+    auto_discover_resources: true
+    max_discovered_resources: 200
+    resource_graph_where: "tostring(properties.accessTier) in~ ('Cool','Cold','Archive')"
+    metric_name: "Availability"
+    metric_namespace: "Microsoft.Storage/storageAccounts"
+    aggregation: "Average"
+    evaluation: "average"
+    operator: ">="
+    threshold: 99.0
+    interval: "PT1H"
+    lookback_hours: 720
+    skip_if_no_resources: true
+
+  # Azure SQL Database SLA matrix:
+  # Zone-redundant (eligible tiers) target 99.995%; non-zone/basic/standard target 99.99%.
+  - type: metric_threshold
+    name: "Azure SQL DB zone-redundant availability >= 99.995% over last 30d"
+    service: "Azure SQL Database"
+    service_id: "azure_sql_database_zone_redundant"
+    service_category: "Database"
+    sla_reference: "Microsoft Online Services SLA (Jan 2026) - Azure SQL Database (zone redundant)"
+    sla_last_reviewed: "2026-03-08"
+    sla_target_percent: 99.995
+    sla_credit_tiers:
+      - uptime_less_than: 99.995
+        credit_percent: 10
+      - uptime_less_than: 99
+        credit_percent: 25
+      - uptime_less_than: 95
+        credit_percent: 100
+    resource_ids: []
+    auto_discover_resources: true
+    max_discovered_resources: 200
+    resource_graph_where: "name !~ 'master' and tobool(properties.zoneRedundant) == true"
+    metric_name: "availability"
+    metric_namespace: "Microsoft.Sql/servers/databases"
+    aggregation: "Average"
+    evaluation: "average"
+    operator: ">="
+    threshold: 99.995
+    interval: "PT1H"
+    lookback_hours: 720
+    skip_if_no_resources: true
+
+  - type: metric_threshold
+    name: "Azure SQL DB non-zone/basic/standard availability >= 99.99% over last 30d"
+    service: "Azure SQL Database"
+    service_id: "azure_sql_database_standard"
+    service_category: "Database"
+    sla_reference: "Microsoft Online Services SLA (Jan 2026) - Azure SQL Database (non-zone/basic/standard)"
+    sla_last_reviewed: "2026-03-08"
+    sla_target_percent: 99.99
+    sla_credit_tiers:
+      - uptime_less_than: 99.99
+        credit_percent: 10
+      - uptime_less_than: 99
+        credit_percent: 25
+      - uptime_less_than: 95
+        credit_percent: 100
+    resource_ids: []
+    auto_discover_resources: true
+    max_discovered_resources: 200
+    resource_graph_where: "name !~ 'master' and (isnull(properties.zoneRedundant) or tobool(properties.zoneRedundant) == false)"
+    metric_name: "availability"
+    metric_namespace: "Microsoft.Sql/servers/databases"
+    aggregation: "Average"
+    evaluation: "average"
+    operator: ">="
+    threshold: 99.99
+    interval: "PT1H"
+    lookback_hours: 720
+    skip_if_no_resources: true
+
+  # Cosmos DB single-region monthly availability and monthly latency attainment.
+  - type: metric_threshold
+    name: "Azure Cosmos DB single-region service availability >= 99.99% over last 30d"
+    service: "Azure Cosmos DB"
+    service_id: "azure_cosmos_db_single_region_availability"
+    service_category: "Database"
+    sla_reference: "Microsoft Online Services SLA (Jan 2026) - Azure Cosmos DB single-region availability"
+    sla_last_reviewed: "2026-03-08"
+    sla_target_percent: 99.99
+    sla_credit_tiers:
+      - uptime_less_than: 99.99
+        credit_percent: 10
+      - uptime_less_than: 99
+        credit_percent: 25
+    resource_ids: []
+    auto_discover_resources: true
+    max_discovered_resources: 200
+    resource_graph_where: "array_length(properties.locations) == 1"
+    metric_name: "ServiceAvailability"
+    metric_namespace: "Microsoft.DocumentDB/databaseAccounts"
+    aggregation: "Average"
+    evaluation: "average"
+    operator: ">="
+    threshold: 99.99
+    interval: "PT1H"
+    lookback_hours: 720
+    skip_if_no_resources: true
+    skip_if_no_data: true
+
+  - type: metric_threshold
+    name: "Azure Cosmos DB single-region monthly latency attainment >= 99.99% (10ms target)"
+    service: "Azure Cosmos DB"
+    service_id: "azure_cosmos_db_single_region_latency_attainment"
+    service_category: "Database"
+    sla_reference: "Microsoft Online Services SLA (Jan 2026) - Azure Cosmos DB single-region P99 latency attainment"
+    sla_last_reviewed: "2026-03-08"
+    sla_target_percent: 99.99
+    sla_credit_tiers:
+      - uptime_less_than: 99.99
+        credit_percent: 10
+      - uptime_less_than: 99
+        credit_percent: 25
+    resource_ids: []
+    auto_discover_resources: true
+    max_discovered_resources: 200
+    resource_graph_where: "array_length(properties.locations) == 1"
+    metric_name: "ServerSideLatencyDirect"
+    metric_namespace: "Microsoft.DocumentDB/databaseAccounts"
+    aggregation: "Maximum"
+    evaluation: "attainment_percentage"
+    operator: ">="
+    threshold: 99.99
+    point_operator: "<"
+    point_threshold: 10
+    interval: "PT1H"
+    lookback_hours: 720
+    skip_if_no_resources: true
+    skip_if_no_data: true
+
+  # VM strict topology-aware SLA/refund evaluator (AZ vs Availability Set/Host vs single/shared disk).
+  - type: sla_refund_eligibility
+    name: "VM strict SLA compliance (topology-aware, last 30 days)"
+    service: "Azure Virtual Machines"
+    service_id: "virtual_machines"
+    service_category: "Compute"
+    sla_reference: "Microsoft Online Services SLA (Jan 2026) - Virtual Machines topology matrix"
+    sla_last_reviewed: "2026-03-08"
+    lookback_days: 30
+    fail_on_refund_eligibility: true
+    fail_on_downtime_events: false
+    top: 300
+    max_pages: 10
+    max_resources_per_service: 200
+    services:
+      - service_id: "virtual_machines"
+        service_name: "Azure Virtual Machines"
+        resource_types:
+          - "microsoft.compute/virtualmachines"
+        resource_graph_where: "true"
+        calculation_mode: "vm_availability_metric_formula"
+        sla_target_percent: 99.95
+        credit_tiers:
+          - uptime_less_than: 99.95
+            credit_percent: 10
+          - uptime_less_than: 99
+            credit_percent: 25
+          - uptime_less_than: 95
+            credit_percent: 100
+        sla_reference: "Virtual Machines SLA (Jan 2026). Evaluation is topology-aware in code (AZ vs Availability Set/Host vs single/shared disk)."
+
+  # Multi-service SLA + refund check across top services profile defaults.
+  - type: sla_refund_eligibility
+    name: "Top services SLA and refund eligibility (last 30 days)"
+    service: "Cross-Service SLA Summary"
+    service_id: "top_services_refund"
+    service_category: "Cross-Service"
+    sla_reference: "Microsoft Online Services SLA (Jan 2026) consolidated top-services evaluation"
+    sla_last_reviewed: "2026-03-08"
+    lookback_days: 30
+    fail_on_refund_eligibility: false
+    fail_on_downtime_events: false
+    top: 300
+    max_pages: 10
+    max_resources_per_service: 50
+    services:
+      - service_id: "app_service"
+        service_name: "Azure App Service"
+        resource_types:
+          - "microsoft.web/sites"
+        resource_graph_where: "tostring(kind) !contains 'functionapp'"
+        calculation_mode: "app_service_healthcheck_minute_formula"
+        sla_target_percent: 99.95
+        credit_tiers:
+          - uptime_less_than: 99.95
+            credit_percent: 10
+          - uptime_less_than: 99
+            credit_percent: 25
+          - uptime_less_than: 95
+            credit_percent: 100
+        sla_reference: "App Service section, Apps without Availability Zones table (Jan 2026 SLA doc)"
+      - service_id: "azure_functions"
+        service_name: "Azure Functions"
+        resource_types:
+          - "microsoft.web/sites"
+        resource_graph_where: "tostring(kind) contains 'functionapp'"
+        calculation_mode: "functions_plan_aware_formula"
+        sla_target_percent: 99.95
+        credit_tiers:
+          - uptime_less_than: 99.95
+            credit_percent: 10
+          - uptime_less_than: 99
+            credit_percent: 25
+          - uptime_less_than: 95
+            credit_percent: 100
+        sla_reference: "Azure Functions section, Consumption/Flex/Premium/Dedicated table (Jan 2026 SLA doc)"
+      - service_id: "storage_accounts"
+        service_name: "Azure Storage Accounts (Write Path)"
+        resource_types:
+          - "microsoft.storage/storageaccounts"
+        resource_graph_where: "true"
+        calculation_mode: "storage_availability_hourly_formula"
+        sla_target_percent: 99.9
+        credit_tiers:
+          - uptime_less_than: 99.9
+            credit_percent: 10
+          - uptime_less_than: 99
+            credit_percent: 25
+        storage_use_sla_matrix: true
+        storage_request_mode: "write"
+        storage_access_tier_group: "auto"
+        sla_reference: "Storage Accounts SLA matrix by tier/redundancy/read-write (Jan 2026 SLA doc)"
+      - service_id: "storage_accounts_read"
+        service_name: "Azure Storage Accounts (Read Path)"
+        resource_types:
+          - "microsoft.storage/storageaccounts"
+        resource_graph_where: "isnotempty(properties.primaryEndpoints.blob)"
+        calculation_mode: "storage_availability_hourly_formula"
+        sla_target_percent: 99.9
+        credit_tiers:
+          - uptime_less_than: 99.9
+            credit_percent: 10
+          - uptime_less_than: 99
+            credit_percent: 25
+        storage_use_sla_matrix: true
+        storage_request_mode: "read"
+        storage_access_tier_group: "auto"
+        sla_reference: "Storage Accounts SLA matrix by tier/redundancy/read-write (Jan 2026 SLA doc)"
+      - service_id: "azure_sql_database"
+        service_name: "Azure SQL Database"
+        resource_types:
+          - "microsoft.sql/servers/databases"
+        resource_graph_where: "name !~ 'master'"
+        calculation_mode: "sql_connection_minute_formula"
+        sla_target_percent: 99.99
+        credit_tiers:
+          - uptime_less_than: 99.99
+            credit_percent: 10
+          - uptime_less_than: 99
+            credit_percent: 25
+          - uptime_less_than: 95
+            credit_percent: 100
+        sla_reference: "Azure SQL Database SLA matrix (zone redundant vs non-zone/basic/standard), Jan 2026"
+      - service_id: "azure_cosmos_db"
+        service_name: "Azure Cosmos DB"
+        resource_types:
+          - "microsoft.documentdb/databaseaccounts"
+        resource_graph_where: "array_length(properties.locations) == 1"
+        calculation_mode: "cosmos_availability_hourly_formula"
+        sla_target_percent: 99.99
+        credit_tiers:
+          - uptime_less_than: 99.99
+            credit_percent: 10
+          - uptime_less_than: 99
+            credit_percent: 25
+        sla_reference: "Azure Cosmos DB single-region Availability Percentage table (Jan 2026 SLA doc)"

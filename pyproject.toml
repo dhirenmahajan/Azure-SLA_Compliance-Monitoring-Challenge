@@ -1,0 +1,37 @@
+# Declares package metadata, dependencies, and Python entry points.
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "azure-compliance-monitor"
+version = "0.1.0"
+description = "Local/CI Azure compliance and SLA monitoring tool"
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [
+  {name = "Azure Compliance Monitoring Challenge"}
+]
+dependencies = [
+  "azure-identity>=1.17.0",
+  "Flask>=3.0.0",
+  "PyYAML>=6.0.1",
+  "python-dotenv>=1.0.1",
+  "requests>=2.32.3",
+]
+
+[project.scripts]
+azure-compliance-monitor = "azure_compliance_monitor.webapp:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+azure_compliance_monitor = ["templates/*.html", "static/*.css", "static/*.js"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+pythonpath = ["src"]

@@ -1,0 +1,21 @@
+# Defines the local self-hosted deployment topology for the monitoring web app.
+services:
+  azure-compliance-monitor:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: azure-compliance-monitor:local
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./config:/app/config
+      - ./reports:/app/reports
+    command:
+      - --config
+      - /app/config/config.yaml
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
