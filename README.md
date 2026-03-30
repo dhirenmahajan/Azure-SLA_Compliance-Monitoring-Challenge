@@ -130,7 +130,7 @@ My process:
 
 ## What I Define as SLA Compliance (Per Service) and Why
 
-This section is aligned with `docs/CHALLENGE_SUBMISSION.md` and derived directly from the current implementation:
+This section is derived directly from the current implementation:
 
 - `config/config.yaml`
 - `src/azure_compliance_monitor/checks/metrics.py`
